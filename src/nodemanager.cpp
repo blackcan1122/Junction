@@ -18,8 +18,8 @@ void NodeManager::Tick(float deltaTime)
 	auto Height = GSS.GetScreenHeight();
 	auto MP = CSS.GetMousePosition();
 
-	Sonar::Vector2 MidPoint = { Width / 2.0f, Height / 2.0f };
-	float Radius = 2.f;
+	Sonar::Vector2 MidPoint = { Width, Height};
+	float Radius = 500.f;
 	auto AngleIncrement = 2.0f * 3.14159265358979323846f / Nodes.size();
 
 	auto NumNodes = Nodes.size();
@@ -52,36 +52,30 @@ void NodeManager::Tick(float deltaTime)
 				Sonar::Vector2 OtherNodePosition = NodePositions[OtherNodePath];
 				Sonar::Vector2 Delta = { OtherNodePosition.x - NodePosition.x, OtherNodePosition.y - NodePosition.y };
 
-				float Distance = sqrt(Delta.x * Delta.x + Delta.y * Delta.y);
-
-
-
-				float DistanceError = Distance - DESIRED_DISTANCE;
-				float Correction = DistanceError * 0.1f;
-
-				if (NodePtr->Connections.end() == std::find(NodePtr->Connections.begin(), NodePtr->Connections.end(), OtherNodePath)
-					)
-				{
-					if (DistanceError > 0.f)
-					{
-						continue;
-					}
-
-				}
-				else
-				{
-					DistanceError = Distance - CONNECTED_NODE_DISTANCE;
-					Correction = DistanceError * 0.001f;
-				}
-				
-				if (Distance == 0.f)
-				{
-					continue;
-				}
-
+				float Distance = sqrt(Delta.x * Delta.x + Delta.y * Delta.y) + 0.00001f;
 				Sonar::Vector2 ForceDirection = { Delta.x / Distance, Delta.y / Distance };
-				Sonar::Vector2 Force = { ForceDirection.x * Correction, ForceDirection.y * Correction };
+
+				// Repulsion
+
+				float ForceMagnitude = RepulsionStrength / Distance;
+
+				Sonar::Vector2 Force = {
+					-ForceDirection.x * ForceMagnitude,
+					-ForceDirection.y * ForceMagnitude
+				};
 				ForceMap[NodePath].push_back(Force);
+
+				if (NodePtr->Connections.end() != std::find(NodePtr->Connections.begin(), NodePtr->Connections.end(), OtherNodePath))
+				{
+					// Attraction for connected nodes
+					float ForceMagnitude = GravityStrength * (Distance * Distance);
+
+					Sonar::Vector2 Force = {
+						ForceDirection.x * ForceMagnitude,
+						ForceDirection.y * ForceMagnitude
+					};
+					ForceMap[NodePath].push_back(Force);
+				}
 			}
 		}
 
@@ -92,6 +86,17 @@ void NodeManager::Tick(float deltaTime)
 			TotalForce.x += Force.x;
 			TotalForce.y += Force.y;
 		}
+
+		float Magnitude = std::hypot(TotalForce.x, TotalForce.y);
+
+		if (Magnitude > MaxStep)
+		{
+			float Scale = MaxStep / Magnitude;
+
+			TotalForce.x *= Scale;
+			TotalForce.y *= Scale;
+		}
+
 		FuturePosition.x += TotalForce.x;
 		FuturePosition.y += TotalForce.y;
 

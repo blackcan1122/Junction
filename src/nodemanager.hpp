@@ -47,8 +47,8 @@ private:
 	Sonar::Rectangle AreaRect{ 100.f, 100.f, 600.f, 600.f };
 
 	std::unordered_map<SoftObjectPath<Node>, Sonar::Vector2> NodePositions;
-
-	float DESIRED_DISTANCE = 100.f;
-	float CONNECTED_NODE_DISTANCE = 50.f;
+	float RepulsionStrength = 50.f;
+	float GravityStrength = 0.0001f;
+	float MaxStep = 2.f;
 
 };
