@@ -22,11 +22,12 @@ if(NOT SONARENGINE_FOUND)
   endif()
 endif()
 
-add_executable(Junction src/main.cpp)
+ file(GLOB_RECURSE SOURCES "src/*.cpp" "src/*.h" "src/*.hpp")
+
+
+add_executable(Junction ${SOURCES})
 target_link_libraries(Junction PRIVATE SONARENGINE::SONARENGINE)
-set_target_properties(Junction PROPERTIES
-  VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:Junction>"
-)
+
 
 # Copy the example's own minimal resource bundle beside the executable.
 if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/resources")
